@@ -3,9 +3,11 @@ import inspect
 import json
 import logging
 import types
+from copy import deepcopy
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, ClassVar, Literal, TypedDict, Union, cast, get_origin
+from typing import Any, Literal, TypedDict, Union, cast, get_origin
+from uuid import uuid4
 
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
@@ -350,7 +352,10 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
     _country: str | None = None
     _source: str | None = None
 
-    _options: ClassVar[dict] = {}
+    def __init__(self) -> None:
+        super().__init__()
+        self._options: dict[str, Any] = {}
+
     # Not a ClassVar: the empty dict is only a per-instance "not yet
     # initialized" sentinel; _async_setup_sources() below rebinds it to the
     # shared _SOURCES cache on first use.
@@ -430,7 +435,7 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
                         mode=SelectSelectorMode.DROPDOWN,
                         sort=True,
                         multiple=False,
-                        custom_value=True,  # allows to properly search while typing in the dropdown
+                        custom_value=False,
                     )
                 )
             }
@@ -557,6 +562,14 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
                     "suggested_value": args_input[CONF_SOURCE_CALENDAR_TITLE]
                 }
             vol_args = {
+                vol.Optional(
+                    "_wcs_hub_name",
+                    description=(
+                        {"suggested_value": args_input["_wcs_hub_name"]}
+                        if args_input is not None and "_wcs_hub_name" in args_input
+                        else None
+                    ),
+                ): str,
                 vol.Optional(
                     CONF_SOURCE_CALENDAR_TITLE,
                     description=description,
@@ -693,13 +706,32 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
                 CONF_SOURCE_CALENDAR_TITLE
             )
 
-        await self.async_set_unique_id(source + json.dumps(args_input))
-        if not is_reconfigure:
-            # During reconfigure the existing entry already owns this unique_id;
-            # skipping the check prevents HA from aborting and creating a duplicate.
-            self._abort_if_unique_id_configured()
-
         try:
+            normalize = getattr(module, "normalize_source_args", lambda args: args)
+            normalized_args = normalize(args_input)
+            current_entry_id = self.context.get("entry_id") if is_reconfigure else None
+
+            for other_entry in self.hass.config_entries.async_entries(DOMAIN):
+                if other_entry.entry_id == current_entry_id:
+                    continue
+
+                if other_entry.data.get(CONF_SOURCE_NAME) != source:
+                    continue
+
+                other_args = other_entry.data.get(CONF_SOURCE_ARGS, {})
+
+                try:
+                    normalized_other = normalize(other_args)
+                except SourceArgumentException:
+                    normalized_other = other_args
+
+                if normalized_args == normalized_other:
+                    errors["base"] = (
+                        "duplicate_reconfigure"
+                        if is_reconfigure
+                        else "duplicate_source"
+                    )
+                    return errors, description_placeholders, options
             instance = await self.hass.async_add_executor_job(
                 self._get_source_instance, module, args_input
             )
@@ -735,6 +767,11 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
         except Exception as e:
             errors["base"] = "fetch_error"
             description_placeholders["fetch_error_message"] = str(e)
+        if not errors:
+            await self.async_set_unique_id(source + json.dumps(args_input))
+            if not is_reconfigure:
+                self._abort_if_unique_id_configured()
+
         return errors, description_placeholders, options
 
     def _get_source_instance(self, module, args_input: dict[str, Any]):
@@ -779,29 +816,34 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
         description_placeholders: dict[str, str] = self._get_description_placeholders(
             self._id
         )
-        # If all args are filled in
+
         if args_input is not None:
-            # if contains method:
+            source_args = dict(args_input)
+            hub_name = source_args.pop("_wcs_hub_name", "").strip()
+
             (
                 errors,
                 validation_placeholders,
                 options,
-            ) = await self.__validate_args_user_input(self._source, args_input, module)
+            ) = await self.__validate_args_user_input(self._source, source_args, module)
 
             if len(errors) > 0:
                 schema, module = await self.__get_arg_schema(
-                    self._source, self._extra_info_default_params, args_input
+                    self._source,
+                    self._extra_info_default_params,
+                    args_input,
                 )
-                # Update placeholders with validation errors
                 description_placeholders.update(validation_placeholders)
             else:
+                self._hub_name = hub_name
                 self._args_data = {
                     CONF_SOURCE_NAME: self._source,
-                    CONF_SOURCE_ARGS: args_input,
+                    CONF_SOURCE_ARGS: source_args,
                 }
                 self._options.update(options)
                 self.async_show_form(step_id="options")
                 return await self.async_step_flow_type()
+
         return self.async_show_form(
             step_id=f"args_{self._id}",
             data_schema=schema,
@@ -812,22 +854,101 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
     async def async_step_flow_type(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        schema = vol.Schema(
-            {
-                vol.Optional("show_customize_config", default=False): bool,
-                vol.Optional("show_sensor_config", default=False): bool,
-            }
-        )
+
+        existing_entries = [
+            entry
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            if entry.data.get(CONF_SOURCE_NAME) == self._source
+            and entry.options.get(CONF_SENSORS)
+        ]
+
+        fields = {
+            vol.Optional("show_customize_config", default=False): bool,
+            vol.Optional("show_sensor_config", default=False): bool,
+        }
+
+        if existing_entries:
+            fields[vol.Optional("copy_sensor_config", default=False)] = bool
+
+        schema = vol.Schema(fields)
 
         if user_input is not None:
+            if user_input.get("copy_sensor_config", False) and existing_entries:
+                return await self.async_step_copy_sensors()
+
             self._show_customize_config = user_input.get("show_customize_config", False)
             self._show_sensor_config = user_input.get("show_sensor_config", False)
+
             if self._show_customize_config:
                 return await self.async_step_customize_select()
             if self._show_sensor_config:
                 return await self.async_step_sensor()
             return await self.finish()
-        return self.async_show_form(step_id="flow_type", data_schema=schema)
+
+        return self.async_show_form(
+            step_id="flow_type",
+            data_schema=schema,
+        )
+
+    async def async_step_copy_sensors(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+
+        existing_entries = {
+            entry.entry_id: entry
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            if entry.data.get(CONF_SOURCE_NAME) == self._source
+            and entry.options.get(CONF_SENSORS)
+        }
+
+        errors = {}
+
+        if user_input is not None:
+            source_entry = existing_entries.get(user_input.get("source_entry"))
+            prefix = user_input.get("sensor_prefix", "").strip()
+
+            if source_entry is None:
+                errors["source_entry"] = "invalid_copy_source"
+            else:
+                sensors = deepcopy(source_entry.options[CONF_SENSORS])
+
+                available_types = set(self._fetched_types)
+
+                if any(
+                    set(sensor.get(CONF_COLLECTION_TYPES) or []) - available_types
+                    for sensor in sensors
+                ):
+                    errors["base"] = "incompatible_collection_types"
+                else:
+                    if prefix:
+                        for sensor in sensors:
+                            sensor[CONF_NAME] = f"{prefix} {sensor[CONF_NAME]}"
+                    self._options[CONF_SENSORS] = sensors
+                    return await self.finish()
+
+        schema = vol.Schema(
+            {
+                vol.Required("source_entry"): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(
+                                value=entry_id,
+                                label=entry.title,
+                            )
+                            for entry_id, entry in existing_entries.items()
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional("sensor_prefix", default=""): cv.string,
+            }
+        )
+
+        return self.async_show_form(
+            step_id="copy_sensors",
+            data_schema=schema,
+            errors=errors,
+        )
 
     async def async_step_customize_select(
         self, user_input: dict[str, Any] | None = None
@@ -932,8 +1053,13 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
                 if t
             ]
 
+        self._args_data.setdefault(
+            "persistent_source_id",
+            f"wcs_{uuid4().hex}",
+        )
+
         return self.async_create_entry(
-            title=self._title,
+            title=getattr(self, "_hub_name", "") or self._title,
             data=self._args_data,
             options=self._options,
         )
@@ -956,7 +1082,7 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
         schema, module = await self.__get_arg_schema(
             source, config_entry.data["args"], args_input, include_title=False
         )
-        title = module.TITLE
+        title = config_entry.title
         errors: dict[str, str] = {}
         description_placeholders: dict[str, str] = self._get_description_placeholders(
             source
@@ -974,18 +1100,41 @@ class WasteCollectionConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call
             # Update placeholders with validation errors
             description_placeholders.update(validation_placeholders)
             if len(errors) == 0:
+                new_unique_id = source + json.dumps(args_input)
+
+                for other_entry in self.hass.config_entries.async_entries(DOMAIN):
+                    if other_entry.entry_id == config_entry.entry_id:
+                        continue
+
+                    if other_entry.unique_id == new_unique_id or (
+                        other_entry.data.get(CONF_SOURCE_NAME) == source
+                        and other_entry.data.get(CONF_SOURCE_ARGS) == args_input
+                    ):
+                        return self.async_show_form(
+                            step_id=f"reconfigure_{source}",
+                            data_schema=schema,
+                            errors={"base": "duplicate_reconfigure"},
+                            description_placeholders=description_placeholders,
+                        )
                 data = {**config_entry.data}
-                data.update({CONF_SOURCE_NAME: source, CONF_SOURCE_ARGS: args_input})
-                # Preserve existing options (sensors, customizations, etc.)
-                # and only update the fields returned by validation
-                merged_options = {**config_entry.options, **options}
+                data.update(
+                    {
+                        CONF_SOURCE_NAME: source,
+                        CONF_SOURCE_ARGS: args_input,
+                    }
+                )
+
+                merged_options = {
+                    **config_entry.options,
+                    **options,
+                }
+
                 return self.async_update_reload_and_abort(
                     config_entry,
                     title=title,
-                    unique_id=config_entry.unique_id,
+                    unique_id=new_unique_id,
                     data=data,
                     options=merged_options,
-                    reason="reconfigure_successful",
                 )
         return self.async_show_form(
             step_id=f"reconfigure_{source}",

@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 Releases are listed in reverse chronological order.
 
+## 2.36.1b1
+
+This custom beta is based on upstream `v2.36.0`. Back up Home Assistant before replacing an existing installation. Both editions use the same integration domain.
+
+- Added Anne Arundel County, Maryland, with county GIS validation and a rolling calendar for trash, recycling, and yard waste. Future pickup dates are provisional wherever the county’s holiday table is unavailable.
+- Kept the options for each setup separate and added duplicate configuration checks, including equivalent Anne Arundel address formats.
+- Added optional hub names, sensor configuration copying, and provider-specific diagnostic sensors. The collection-address diagnostic starts disabled for new entities.
+- Preserved service and entity identifiers when a source is reconfigured and allowed removal of obsolete service devices.
+- Kept provider selector labels in the setup list and included the custom source metadata and English setup translations.
+
+See the [installation guide](doc/installation.md) and [Anne Arundel County guide](doc/source/anne_arundel_county_md_us.md) for upgrade steps and provider limitations.
+
 ## [2.36.0] - 2026-10-25
 
 This release adds Sigtuna, RWM (Sittard-Geleen, Beek, Stein) and Newmarket (ON) to existing sources, and fixes about 45 sources whose providers changed their websites or APIs. No breaking changes and no deprecations; existing configurations keep working.

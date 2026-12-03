@@ -177,6 +177,11 @@ class SourceShell:
         return self._unique_id
 
     @property
+    def service_information(self) -> dict:
+        """Return optional provider-specific service information."""
+        return getattr(self._source, "service_information", {}).copy()
+
+    @property
     def day_offset(self):
         return self._day_offset
 
@@ -262,6 +267,7 @@ class SourceShell:
         calendar_title: str | None = None,
         day_offset: int = 0,
         ignore_duplicates: bool = False,
+        persistent_id: str | None = None,
     ) -> "SourceShell | None":
         # load source module
         try:
@@ -302,7 +308,11 @@ class SourceShell:
             description=source_module.DESCRIPTION,
             url=source_module.URL,
             calendar_title=calendar_title,
-            unique_id=calc_unique_source_id(source_name, source_args),
+            unique_id=(
+                persistent_id
+                if persistent_id is not None
+                else calc_unique_source_id(source_name, source_args)
+            ),
             day_offset=day_offset,
             ignore_duplicates=ignore_duplicates,
         )

@@ -1,6 +1,8 @@
 {
-  "name": "Waste Collection Schedule",
-  "domains": ["sensor"],
+  "name": "Waste Collection Schedule - Custom",
+  "domains": [
+    "sensor"
+  ],
   "iot_class": "cloud_polling",
   "homeassistant": "2024.4.0"
 }

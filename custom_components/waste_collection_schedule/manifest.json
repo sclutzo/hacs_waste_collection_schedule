@@ -1,12 +1,15 @@
 {
   "domain": "waste_collection_schedule",
-  "name": "Waste Collection Schedule",
-  "codeowners": ["@mampfes"],
+  "name": "Waste Collection Schedule - Custom",
+  "codeowners": [
+    "@sclutzo"
+  ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/mampfes/hacs_waste_collection_schedule#readme",
+  "documentation": "https://github.com/sclutzo/hacs_waste_collection_schedule/blob/2.36.1b1/README.md",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/sclutzo/hacs_waste_collection_schedule/issues",
   "requirements": [
     "pdfminer.six",
     "icalendar",
@@ -17,5 +20,5 @@
     "pypdf",
     "curl_cffi>=0.7.0"
   ],
-  "version": "2.36.0"
+  "version": "2.36.1b1"
 }

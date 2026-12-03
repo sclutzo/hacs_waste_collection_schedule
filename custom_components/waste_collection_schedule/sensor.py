@@ -9,7 +9,11 @@ import homeassistant.util.dt as dt_util
 import voluptuous as vol
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME, CONF_VALUE_TEMPLATE
+from homeassistant.const import (
+    CONF_NAME,
+    CONF_VALUE_TEMPLATE,
+    EntityCategory,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.template import Template
@@ -111,6 +115,18 @@ async def async_setup_entry(hass, config: ConfigEntry, async_add_entities):
             )
         )
 
+    service_information = coordinator.shell.service_information
+
+    diagnostic_fields = {
+        "collection_address": ("Collection address", "mdi:map-marker"),
+        "service_area": ("Service area", "mdi:map-outline"),
+        "regular_collection_day": ("Regular collection day", "mdi:calendar-week"),
+    }
+
+    for key, (name, icon) in diagnostic_fields.items():
+        if key in service_information:
+            entities.append(ServiceInformationSensor(coordinator, key, name, icon))
+
     async_add_entities(entities, update_before_add=True)
 
 
@@ -196,6 +212,46 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     )
 
     async_add_entities(entities)
+
+
+class ServiceInformationSensor(SensorEntity):
+    """Display provider-specific service information."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, key, name, icon):
+        self._coordinator = coordinator
+        self._key = key
+        # An address can be sensitive when entity state is recorded or shared.
+        self._attr_entity_registry_enabled_default = key != "collection_address"
+        self._attr_name = name
+        self._attr_icon = icon
+        self._attr_device_info = coordinator.device_info
+        self._attr_unique_id = f"{coordinator.shell.unique_id}_diagnostic_{key}"
+
+    @property
+    def native_value(self):
+        """Return the current service information."""
+        return self._coordinator.shell.service_information.get(self._key)
+
+    async def async_added_to_hass(self):
+        """Subscribe to waste collection updates."""
+        await super().async_added_to_hass()
+
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                UPDATE_SENSORS_SIGNAL,
+                self._handle_information_update,
+            )
+        )
+
+    @callback
+    def _handle_information_update(self):
+        """Refresh diagnostic information."""
+        self.async_write_ha_state()
 
 
 class ScheduleSensor(SensorEntity):

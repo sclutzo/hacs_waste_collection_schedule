@@ -1,36 +1,24 @@
 <!-- GitHub Markdown Reference: https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github -->
 
-<img src="https://raw.githubusercontent.com/mampfes/hacs_waste_collection_schedule/master/images/icon.png" alt="Waste Collection Schedule logo" title="Waste Collection Schedule" align="right" height="60" />
+<img src="images/icon.png" alt="Waste Collection Schedule logo" title="Waste Collection Schedule" align="right" height="60" />
 
-# Waste Collection Schedule
+# Waste Collection Schedule - Custom
 
 **A custom component for Home Assistant that retrieves waste collection schedules from a wide range of service providers.**
 
-<img src="https://raw.githubusercontent.com/mampfes/hacs_waste_collection_schedule/master/images/wcs_animated.gif" alt="Waste Collection Schedule animation" title="Waste Collection Schedule" align="right" height="200" />
+<img src="images/wcs_animated.gif" alt="Waste Collection Schedule animation" title="Waste Collection Schedule" align="right" height="200" />
 
 Waste collection schedules from service provider web sites are updated daily, derived from local ICS/iCal files, or generated from user-specified dates or regularly repeating date patterns. The Home Assistant built-in Calendar is automatically populated with schedules, and there is a high degree of flexibility in how information can be format and displayed in entity cards or pop-ups. The framework can easily be extended to support additional waste collection service providers, or other services which provide schedules.
 
-> ### 📣 Test the new source architecture (3.0.0 pre-release)
->
-> We are previewing a major rework of how sources are built, and we would value your help testing it. The benefits:
->
-> - **Less duplicated code, more reuse:** sources are composed from shared, typed building blocks (retrieve, parse, transform) instead of bespoke code, so a fix in one place benefits every provider that reuses it.
-> - **Easier to add and manage sources:** most new sources are now a short, declarative definition with canonical waste types, typed parameters and built-in response validation, rather than a hand-written fetch routine.
-> - **Consistent waste-type labels and icons** across providers, shown in your Home Assistant language.
->
-> It is available now as an opt-in pre-release, and your existing setup is not affected. To try it, enable "Show beta versions" for this integration in HACS and update to `3.0.0-alpha.1`. Please report anything that looks wrong (especially changed waste-type labels) on the [architecture RFC (#6561)](https://github.com/mampfes/hacs_waste_collection_schedule/issues/6561).
->
-> Note: for migrated sources this is a breaking change. Canonical waste-type labels differ from the old hand-written strings, so automations or templates that match an exact label may need updating. Catching those cases early is exactly the feedback we need before the stable 3.0.0.
+This community-maintained custom release is based on [upstream Waste Collection Schedule v2.36.0](https://github.com/mampfes/hacs_waste_collection_schedule/tree/v2.36.0). It adds Anne Arundel County, Maryland, and includes local improvements to setup and sensors.
+
+See the [installation guide](doc/installation.md) and the [2.36.1b1 release notes](CHANGELOG.md#2361b1). Report custom-release issues through the [fork’s issue tracker](https://github.com/sclutzo/hacs_waste_collection_schedule/issues) when it is enabled.
 
 # Supported Service Providers
 
 Waste collection schedules in the following formats and countries are supported. Click on the section heading to view details of individual service providers.
 
-If your service provider is not listed, feel free to open a [source request issue](https://github.com/mampfes/hacs_waste_collection_schedule/issues/new?assignees=&labels=source+request&projects=&template=SOURCE-REQUEST.yml&title=%5BSource+Request%5D%3A+) (please first check the [Issues section](https://github.com/mampfes/hacs_waste_collection_schedule/issues) if there already is an open issue for your service provider.).
-
-Source requests are always welcome. At the moment, however, only a small number of contributors are actively implementing new requests, while the available maintainers are mainly busy reviewing pull requests and fixing critical issues.
-
-If you already have enough information for your municipality/region, you are very welcome to implement the source and open a pull request yourself. A step-by-step guide is available in [How to contribute](/CONTRIBUTING.md). Community help with implementation, testing, documentation, and reviews is greatly appreciated.
+See the [fork’s issue tracker](https://github.com/sclutzo/hacs_waste_collection_schedule/issues) for custom-release support. Development of the original integration continues in the [upstream project](https://github.com/mampfes/hacs_waste_collection_schedule).
 
 <details>
 <summary>ICS/iCal and User-Specified</summary>
@@ -3957,6 +3945,7 @@ If you already have enough information for your municipality/region, you are ver
 - [Albuquerque, New Mexico, USA](/doc/source/recyclecoach_com.md) / recyclecoach.com/cities/usa-nm-city-of-albuquerque
 - [Alexandria, VA](/doc/source/alexandria_va_us.md) / alexandriava.gov/RefuseCollection
 - [Atlantic Waste Services, GA](/doc/ics/recollect.md) / atlanticwaste.com
+- [Anne Arundel County](/doc/source/anne_arundel_county_md_us.md) / aacounty.org
 - [Baltimore County](/doc/source/baltimore_county_md_us.md) / baltimorecountymd.gov/departments/public-works/solid-waste/collection-schedule
 - [Baton Rouge, LA](/doc/source/baton_rouge_la_us.md) / brla.gov/337/Garbage-Collection
 - [Bloomington (IL)](/doc/source/recyclecoach_com.md) / bloomingtonil.gov
@@ -4040,21 +4029,16 @@ If you already have enough information for your municipality/region, you are ver
 
 # Installation
 
-![hacs badge](https://img.shields.io/badge/HACS-Default-orange)
-![hacs installs](https://img.shields.io/endpoint.svg?url=https%3A%2F%2Flauwbier.nl%2Fhacs%2Fwaste_collection_schedule)
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mampfes&repository=hacs_waste_collection_schedule&category=integration)
-
-Waste Collection Schedule can be installed via [HACS](https://hacs.xyz/), or by manually copying the [`waste_collection_schedule`](https://github.com/mampfes/hacs_waste_collection_schedule/tree/master/custom_components) directory to Home Assistant's `config/custom_components/` directory.
+On Home Assistant 2026.11 or later, add this public fork as a custom Marketplace repository and select the `2.36.1b1` pre-release. See the [installation guide](doc/installation.md) for the version check, backup, and replacement steps.
 
 # Configuration
 
-This integration can be configured through the Home Assistant UI. From the Devices & Services page click 'Add Integration' and search for 'Waste Collection Schedule'.
+This integration can be configured through the Home Assistant UI. In **Settings > Devices & services**, select **Add integration** and search for **Waste Collection Schedule - Custom**.
 
 Alternatively, Waste Collection Schedule can be configured manually in the yaml configuration files. This is required for certain advanced options.
 For further details see the [installation and configuration](/doc/installation.md) page, or the [FAQ](/doc/faq.md).
 
-# Contributing To The Project
+# Upstream project and contributors
 
 ![python badge](https://img.shields.io/badge/Made%20with-Python-orange)
 ![github contributors](https://img.shields.io/github/contributors/mampfes/hacs_waste_collection_schedule?color=orange)

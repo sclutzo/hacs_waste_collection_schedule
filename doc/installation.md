@@ -2,31 +2,26 @@
 
 # Installation
 
-## Automated Installation Using HACS
+## Install through Home Assistant Marketplace
 
-![hacs_badge](https://img.shields.io/badge/HACS-Default-orange)
-![hacs installs](https://img.shields.io/endpoint.svg?url=https%3A%2F%2Flauwbier.nl%2Fhacs%2Fwaste_collection_schedule)
+The integration targets Home Assistant Core **2024.4.0 or later**. The built-in Marketplace requires **Home Assistant 2026.11 or later**. The steps below apply once the GitHub pre-release is published.
 
-The `Waste Collection Schedule` component can be installed via [HACS](https://hacs.xyz/). This allows you to be notified of any updates or new releases of the component.
+If Waste Collection Schedule is already installed, create a Home Assistant backup first. The original integration and this fork share the `waste_collection_schedule` domain, so Marketplace can manage only one of them. Remove the original repository’s installed files through Marketplace, keep the integration entries in **Devices & services**, and restart when Home Assistant asks. Keep the backup until your sources, calendars, and sensors work.
 
-After installing HACS:
+1. Open **Settings > Marketplace** and select **Add from link**.
+2. Enter the [public fork](https://github.com/sclutzo/hacs_waste_collection_schedule) and select **Integration** if prompted. Connect GitHub when Marketplace asks.
+3. Open the repository’s menu and turn on **Pre-release**. Select `2.36.1b1` and verify that version is displayed before installing. The repository page can fall back to its regular release or default branch while the pre-release is hidden. If `2.36.1b1` is unavailable, stop and check that the fork’s pre-release is published.
+4. Install **Waste Collection Schedule - Custom**. Restart when prompted. For a new setup, open **Settings > Devices & services > Add integration** and search for **Waste Collection Schedule - Custom**. If your existing entries were retained, check them before adding any sources again.
 
-1. Visit the HACS `Integrations` panel in Home Assistant.
-2. Click `Explore & Download Repositories`.
-3. Search for `Waste Collection Schedule`.
-4. Click on the `Waste Collection Schedule` entry.
-5. Click on `Download` to copy the relevant files to your `config/custom_components/` directory.
-6. [Configure your waste collection source(s)](#configuring-waste-collection-schedules).
-7. [Configure your waste collection sensor(s)](#configuring-waste-collection-schedules).
-8. Restart Home Assistant.
+To roll back, remove the custom repository’s installed files, reinstall your prior version, and restore the backup if your existing entries or entities need recovery. Follow Home Assistant’s restart prompts.
 
-## Manual Installation
+## Manual installation
 
-1. Navigate to the [waste_collection_schedule](https://github.com/mampfes/hacs_waste_collection_schedule/tree/master/custom_components) directory.
-2. Copy the `waste_collection_schedule` folder (including all files and subdirectories) to your Home Assistant `config/custom_components/` directory.
-3. [Configure your waste collection source(s)](#configuring-waste-collection-schedules).
-4. [Configure your waste collection sensor(s)](#configuring-waste-collection-schedules).
-5. Restart Home Assistant.
+Use the [fork’s `2.36.1b1` GitHub release](https://github.com/sclutzo/hacs_waste_collection_schedule/releases/tag/2.36.1b1) once it is published. Extract the release’s source archive and copy its `custom_components/waste_collection_schedule` folder, including every file and subfolder, into your Home Assistant `config/custom_components/` directory. Replace the previous integration directory as a whole, then restart Home Assistant. Use a backup if you already have Waste Collection Schedule configured.
+
+## Support
+
+Report issues for this custom version in the [fork’s issue tracker](https://github.com/sclutzo/hacs_waste_collection_schedule/issues) when enabled. Include the Home Assistant and integration versions. Remove home addresses, credentials, and local configuration details from logs and screenshots before sharing them.
 
 # Configuring Waste Collection Schedules
 
@@ -52,7 +47,7 @@ As of version 2.0.0 of the Waste Collection Schedule component, you can configur
 
 ### Adding Integrations
 
-1. You can add sources and sensors like adding any other integration in Home Assistant. Just go to `Configuration` -> `Integrations` -> `Add Integration` and search for `Waste Collection Schedule`.
+1. You can add sources and sensors like adding any other integration in Home Assistant. Just go to `Configuration` -> `Integrations` -> `Add Integration` and search for `Waste Collection Schedule - Custom`.
 1. You will be asked to select your country (or Generic)
 1. You will be asked to select your service provider
 1. You will be asked to enter the required arguments for the service provider (you can find a detailed description of the arguments in the documentation of the source you selected (linked in the [README](/README.md#supported-service-providers))) and the name of the calendar.

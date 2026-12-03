@@ -7196,6 +7196,13 @@
     "howto": {},
     "urls": {}
   },
+  "anne_arundel_county_md_us": {
+    "docs_url": "https://github.com/sclutzo/hacs_waste_collection_schedule/blob/2.36.1b1/doc/source/anne_arundel_county_md_us.md",
+    "howto": {
+      "en": "Enter your street address and five-digit ZIP code. Town name and state are optional. Collection days are retrieved from the Anne Arundel County GIS database and adjusted using the county's published holiday collection schedule."
+    },
+    "urls": {}
+  },
   "baltimore_county_md_us": {
     "docs_url": "https://github.com/mampfes/hacs_waste_collection_schedule/blob/master/doc/source/baltimore_county_md_us.md",
     "howto": {

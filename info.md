@@ -1,26 +1,17 @@
-<img src="https://raw.githubusercontent.com/mampfes/hacs_waste_collection_schedule/master/images/icon.png?raw=true" alt="Waste Collection Schedule logo" title="Waste Collection Schedule" align="right" height="60" />
+<img src="https://raw.githubusercontent.com/sclutzo/hacs_waste_collection_schedule/2.36.1b1/images/icon.png?raw=true" alt="Waste Collection Schedule logo" title="Waste Collection Schedule" align="right" height="60" />
 
-# Waste Collection Schedule
+# Waste Collection Schedule - Custom
 
-![hacs_badge](https://img.shields.io/badge/HACS-Default-orange) ![hacs installs](https://img.shields.io/endpoint.svg?url=https%3A%2F%2Flauwbier.nl%2Fhacs%2Fwaste_collection_schedule) [![Community Discussion](https://img.shields.io/badge/Home%20Assistant%20Community-Discussion-orange)](https://community.home-assistant.io/t/waste-collection-schedule-framework/186492)
 
 **A custom component for Home Assistant that retrieves waste collection schedules from a wide range of service providers.**
 
-<img src="https://raw.githubusercontent.com/mampfes/hacs_waste_collection_schedule/master/images/wcs_animated.gif" alt="Waste Collection Schedule animation" title="Waste Collection Schedule" align="right" height="200" />
+<img src="https://raw.githubusercontent.com/sclutzo/hacs_waste_collection_schedule/2.36.1b1/images/wcs_animated.gif" alt="Waste Collection Schedule animation" title="Waste Collection Schedule" align="right" height="200" />
 
 Waste collection schedules from service provider web sites are updated daily, derived from local ICS/iCal files, or generated from user-specified dates or regularly repeating date patterns. The Home Assistant built-in Calendar is automatically populated with schedules, and there is a high degree of flexibility in how information can be format and displayed in entity cards or pop-ups. The framework can easily be extended to support additional waste collection service providers, or other services which provide schedules.
 
-> ### 📣 Test the new source architecture (3.0.0 pre-release)
->
-> We are previewing a major rework of how sources are built, and we would value your help testing it. The benefits:
->
-> - **Less duplicated code, more reuse:** sources are composed from shared, typed building blocks (retrieve, parse, transform) instead of bespoke code, so a fix in one place benefits every provider that reuses it.
-> - **Easier to add and manage sources:** most new sources are now a short, declarative definition with canonical waste types, typed parameters and built-in response validation, rather than a hand-written fetch routine.
-> - **Consistent waste-type labels and icons** across providers, shown in your Home Assistant language.
->
-> It is available now as an opt-in pre-release, and your existing setup is not affected. To try it, enable "Show beta versions" for this integration in HACS and update to `3.0.0-alpha.1`. Please report anything that looks wrong (especially changed waste-type labels) on the [architecture RFC (#6561)](https://github.com/mampfes/hacs_waste_collection_schedule/issues/6561).
->
-> Note: for migrated sources this is a breaking change. Canonical waste-type labels differ from the old hand-written strings, so automations or templates that match an exact label may need updating. Catching those cases early is exactly the feedback we need before the stable 3.0.0.
+This community-maintained custom release is based on [upstream Waste Collection Schedule v2.36.0](https://github.com/mampfes/hacs_waste_collection_schedule/tree/v2.36.0). It adds Anne Arundel County, Maryland, and includes local improvements to setup and sensors.
+
+See the [installation guide](doc/installation.md) and the [2.36.1b1 release notes](CHANGELOG.md#2361b1). Report custom-release issues through the [fork’s issue tracker](https://github.com/sclutzo/hacs_waste_collection_schedule/issues) when it is enabled.
 
 ## Supported Service Providers
 
@@ -61,4 +52,4 @@ Waste collection schedules from service provider web sites are updated daily, de
 | Uruguay | Municipio de Ciudad de la Costa |
 <!--End of country section-->
 
-For full details on supported service providers, and more project details, visit us on [GitHub](https://github.com/mampfes/hacs_waste_collection_schedule).
+For details and support, visit the [custom release repository](https://github.com/sclutzo/hacs_waste_collection_schedule).

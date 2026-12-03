@@ -20,6 +20,7 @@ from .wcs_coordinator import WCSCoordinator
 
 from . import const  # type: ignore # isort:skip
 from .waste_collection_schedule import SourceShell, Customize  # type: ignore # isort:skip
+from .waste_collection_schedule.source_shell import calc_unique_source_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +54,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             use_dedicated_calendar=c.get(const.CONF_USE_DEDICATED_CALENDAR, False),
             dedicated_calendar_title=c.get(const.CONF_DEDICATED_CALENDAR_TITLE, False),
         )
+    # Preserve source identity across address reconfiguration.
+    persistent_id = entry.data.get("persistent_source_id")
+
+    if persistent_id is None:
+        persistent_id = calc_unique_source_id(
+            entry.data[const.CONF_SOURCE_NAME],
+            entry.data[const.CONF_SOURCE_ARGS],
+        )
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                "persistent_source_id": persistent_id,
+            },
+        )
 
     shell = await hass.async_add_executor_job(
         SourceShell.create,
@@ -61,7 +77,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data[const.CONF_SOURCE_ARGS],
         options.get(const.CONF_SOURCE_CALENDAR_TITLE),
         options.get(const.CONF_DAY_OFFSET, const.CONF_DAY_OFFSET_DEFAULT),
-        options.get(const.CONF_IGNORE_DUPLICATES, const.CONF_IGNORE_DUPLICATES_DEFAULT),
+        options.get(
+            const.CONF_IGNORE_DUPLICATES,
+            const.CONF_IGNORE_DUPLICATES_DEFAULT,
+        ),
+        persistent_id,
     )
 
     if shell is None:
